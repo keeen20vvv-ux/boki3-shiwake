@@ -28,11 +28,13 @@
   .progress-bar-fill{height:100%;background:var(--accent);border-radius:3px;transition:width .25s;}
   .qtext{font-size:15px;line-height:1.7;margin:0 0 14px;}
   .qtag{display:inline-block;font-size:11px;font-weight:700;color:var(--accent);background:var(--accent-light);padding:2px 8px;border-radius:6px;margin-bottom:8px;}
-  .col-label{font-size:12px;font-weight:700;color:var(--sub);margin:14px 0 6px;}
-  .row{display:flex;gap:6px;margin-bottom:6px;}
-  .row select{flex:1.3;min-width:0;padding:8px 6px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;background:#fff;color:var(--text);}
-  .row input{flex:1;min-width:0;padding:8px 6px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;text-align:right;}
-  .addrow{background:none;border:1.5px dashed var(--border);border-radius:8px;color:var(--sub);font-size:12px;padding:6px 10px;cursor:pointer;width:100%;margin-top:2px;}
+  .col-label{font-size:12px;font-weight:700;color:var(--sub);margin:0 0 8px;text-align:center;}
+  .two-col{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:14px;}
+  .col-credit{border-left:1.5px solid var(--border);padding-left:10px;}
+  .row{margin-bottom:8px;}
+  .row select{display:block;width:100%;padding:8px 6px;border:1.5px solid var(--border);border-radius:8px;font-size:12px;background:#fff;color:var(--text);margin-bottom:4px;}
+  .row input{display:block;width:100%;padding:8px 6px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;text-align:right;}
+  .addrow{background:none;border:1.5px dashed var(--border);border-radius:8px;color:var(--sub);font-size:11px;padding:6px 4px;cursor:pointer;width:100%;margin-top:2px;}
   .btnbar{display:flex;gap:10px;margin-top:16px;}
   .btn{flex:1;padding:13px;border:none;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;}
   .btn-primary{background:var(--accent);color:#fff;}
@@ -323,12 +325,18 @@ function renderQuestion(){
   <div class="card">
     <span class="qtag">第1問</span>
     <p class="qtext">${q.q}</p>
-    <div class="col-label">借方</div>
-    <div id="debit-rows">${rowsHtml('debit', Math.max(2,q.d.length))}</div>
-    <button class="addrow" onclick="addRow('debit')">＋ 借方の行を追加</button>
-    <div class="col-label">貸方</div>
-    <div id="credit-rows">${rowsHtml('credit', Math.max(2,q.c.length))}</div>
-    <button class="addrow" onclick="addRow('credit')">＋ 貸方の行を追加</button>
+    <div class="two-col">
+      <div class="col">
+        <div class="col-label">借方</div>
+        <div id="debit-rows">${rowsHtml('debit', Math.max(2,q.d.length))}</div>
+        <button class="addrow" onclick="addRow('debit')">＋ 行を追加</button>
+      </div>
+      <div class="col col-credit">
+        <div class="col-label">貸方</div>
+        <div id="credit-rows">${rowsHtml('credit', Math.max(2,q.c.length))}</div>
+        <button class="addrow" onclick="addRow('credit')">＋ 行を追加</button>
+      </div>
+    </div>
     <div class="btnbar">
       <button class="btn btn-primary" id="checkBtn" onclick="checkAnswer()">答え合わせ</button>
     </div>

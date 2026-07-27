@@ -1,0 +1,446 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=1.0, user-scalable=no">
+<title>簿記3級 直前答練 仕訳問題</title>
+<style>
+  :root{
+    --accent:#4f46e5; --accent-dark:#3730a3; --accent-light:#eef2ff;
+    --ok:#16a34a; --ok-bg:#f0fdf4; --ng:#dc2626; --ng-bg:#fef2f2;
+    --bg:#f5f5f7; --card:#ffffff; --text:#1f2130; --sub:#6b7280; --border:#e5e7eb;
+  }
+  *{box-sizing:border-box;}
+  body{margin:0;font-family:-apple-system,BlinkMacSystemFont,"Hiragino Sans","Yu Gothic",sans-serif;background:var(--bg);color:var(--text);-webkit-tap-highlight-color:transparent;}
+  #app{max-width:480px;margin:0 auto;min-height:100vh;background:var(--bg);padding-bottom:40px;}
+  header{background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#fff;padding:20px 16px 16px;}
+  header h1{margin:0;font-size:18px;font-weight:700;}
+  header p{margin:4px 0 0;font-size:12px;opacity:.85;}
+  .wrap{padding:16px;}
+  .card{background:var(--card);border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.06);}
+  .exam-btn{display:block;width:100%;text-align:left;background:var(--card);border:1.5px solid var(--border);border-radius:14px;padding:16px;margin-bottom:12px;cursor:pointer;font-size:15px;font-weight:700;color:var(--text);}
+  .exam-btn .sub{display:block;font-size:12px;font-weight:400;color:var(--sub);margin-top:4px;}
+  .exam-btn:active{background:var(--accent-light);}
+  .exam-btn.all{background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#fff;border:none;}
+  .exam-btn.all .sub{color:#e0e7ff;}
+  .progress-row{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--sub);margin-bottom:8px;}
+  .progress-bar{height:6px;background:var(--border);border-radius:3px;overflow:hidden;margin-bottom:16px;}
+  .progress-bar-fill{height:100%;background:var(--accent);border-radius:3px;transition:width .25s;}
+  .qtext{font-size:15px;line-height:1.7;margin:0 0 14px;}
+  .qtag{display:inline-block;font-size:11px;font-weight:700;color:var(--accent);background:var(--accent-light);padding:2px 8px;border-radius:6px;margin-bottom:8px;}
+  .col-label{font-size:12px;font-weight:700;color:var(--sub);margin:14px 0 6px;}
+  .row{display:flex;gap:6px;margin-bottom:6px;}
+  .row select{flex:1.3;min-width:0;padding:8px 6px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;background:#fff;color:var(--text);}
+  .row input{flex:1;min-width:0;padding:8px 6px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;text-align:right;}
+  .addrow{background:none;border:1.5px dashed var(--border);border-radius:8px;color:var(--sub);font-size:12px;padding:6px 10px;cursor:pointer;width:100%;margin-top:2px;}
+  .btnbar{display:flex;gap:10px;margin-top:16px;}
+  .btn{flex:1;padding:13px;border:none;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;}
+  .btn-primary{background:var(--accent);color:#fff;}
+  .btn-primary:active{background:var(--accent-dark);}
+  .btn-ghost{background:#fff;color:var(--sub);border:1.5px solid var(--border);}
+  .result-banner{display:flex;align-items:center;gap:10px;padding:12px 14px;border-radius:10px;margin-bottom:14px;font-weight:700;font-size:15px;}
+  .result-banner.ok{background:var(--ok-bg);color:var(--ok);}
+  .result-banner.ng{background:var(--ng-bg);color:var(--ng);}
+  .answer-table{width:100%;border-collapse:collapse;font-size:13px;margin-bottom:10px;}
+  .answer-table th{font-size:11px;color:var(--sub);font-weight:700;text-align:left;padding:4px 6px;border-bottom:1.5px solid var(--border);}
+  .answer-table td{padding:5px 6px;border-bottom:1px solid var(--border);}
+  .answer-table td.amt{text-align:right;font-variant-numeric:tabular-nums;}
+  .explain{background:var(--bg);border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.7;color:var(--text);}
+  .explain b{color:var(--accent-dark);}
+  .home-link{background:none;border:none;color:#fff;font-size:13px;cursor:pointer;padding:0;text-decoration:underline;opacity:.9;}
+  .score-summary{text-align:center;padding:30px 10px;}
+  .score-summary .big{font-size:44px;font-weight:800;color:var(--accent);margin:10px 0;}
+  .score-summary .label{font-size:13px;color:var(--sub);}
+  footer{text-align:center;font-size:11px;color:var(--sub);padding:20px 16px 0;}
+  select:focus,input:focus{outline:2px solid var(--accent);}
+</style>
+</head>
+<body>
+<div id="app"></div>
+
+<script>
+/* ============ 出題データ：直前答練 第1回・第2回・第3回（第1問 仕訳15問×3回） ============
+   各問は d(借方)・c(貸方)の配列。account+amount のペアで正解を保持。
+   choices は選択肢（原本の選択肢そのまま、記号は付さず名称のみ）。 */
+
+const EXAMS = [
+{
+  id:'kai1', name:'直前答練 第1回', color:'#4f46e5',
+  desc:'商品仕入・クレジット売掛金・電子記録債権・固定資産期首売却 など',
+  questions:[
+    { q:'当社（(株)Ａ商店）は下記のとおり商品を仕入れた（納品書兼請求書：ソファ3台￥60,000、ダイニングテーブル1台￥40,000、カフェチェア2脚￥20,000、送料￥5,000、合計￥125,000）。代金は後日振込。',
+      choices:['仕入','当座預金','普通預金','買掛金','発送費','立替金'],
+      d:[['仕入',125000]], c:[['買掛金',125000]],
+      exp:'送料も含めた合計額125,000円がそのまま仕入原価（仕入は費用・借方）。掛けなので買掛金（負債）が貸方に増加。' },
+    { q:'当社は商品￥50,000を売り上げ、対価として約束手形を受け取った。また、当社負担の発送費￥3,000を現金で支払った。',
+      choices:['売上','支払手形','現金','発送費','立替金','受取手形'],
+      d:[['受取手形',50000],['発送費',3000]], c:[['売上',50000],['現金',3000]],
+      exp:'手形を受け取った→受取手形（資産）増加。自社負担の発送費は費用として計上し、現金（資産）が減少。' },
+    { q:'当社所有の土地に係る固定資産税の納税通知書￥21,000が郵送により到着し、全額について小切手を振り出して支払った。',
+      choices:['当座預金','普通預金','租税公課','土地','現金','未払金'],
+      d:[['租税公課',21000]], c:[['当座預金',21000]],
+      exp:'固定資産税は租税公課（費用）。小切手振出→当座預金（資産）減少。' },
+    { q:'従業員の出張に係る費用の概算額として、事前に￥60,000を現金で渡した。',
+      choices:['当座預金','旅費交通費','仮払金','未払金','現金','雑費'],
+      d:[['仮払金',60000]], c:[['現金',60000]],
+      exp:'内容未確定の一時的な支払い→仮払金（資産）増加。現金（資産）減少。' },
+    { q:'出張先より帰社した従業員から、領収書と旅費交通費等報告書を受領し、支出額が￥37,000であることが判明した。事前に渡していた概算額￥60,000と、実際に支出した額との差額を現金で受け取った。',
+      choices:['旅費交通費','雑費','仮払金','仮受金','現金','租税公課'],
+      d:[['旅費交通費',37000],['現金',23000]], c:[['仮払金',60000]],
+      exp:'実費37,000円を旅費交通費として確定。仮払金60,000円を消し込み、差額23,000円は現金で返金を受けたので現金（資産）増加。' },
+    { q:'商品￥300,000をクレジットカード決済により売り上げた。なお、当社が負担する手数料は販売代金の２％であり、クレジットカード会社に対しての債権計上額から差し引くこととする。',
+      choices:['売上','電子記録債権','普通預金','支払手数料','クレジット売掛金','電子記録債務'],
+      d:[['クレジット売掛金',294000],['支払手数料',6000]], c:[['売上',300000]],
+      exp:'手数料=300,000×2%=6,000円。販売時に手数料を認識する方法なので、クレジット売掛金は手数料差引後の294,000円で計上。' },
+    { q:'Ｅ株式会社に対する売掛金￥40,000について、Ｅ株式会社の承諾を得て、電子記録債権としての発生記録が行われた。',
+      choices:['仕入','売掛金','クレジット売掛金','現金','電子記録債権','売上'],
+      d:[['電子記録債権',40000]], c:[['売掛金',40000]],
+      exp:'売掛金という資産が、電子記録債権という別の資産に姿を変えただけ。売掛金（資産）減少、電子記録債権（資産）増加。' },
+    { q:'Ｆ銀行の普通預金口座からＧ銀行の当座預金口座に￥350,000を振り替えた。その際、Ｆ銀行の普通預金口座から振込手数料￥150が振替金額とは別に引き落とされた。',
+      choices:['発送費','当座預金Ｇ銀行','現金','支払手数料','普通預金Ｆ銀行','受取手数料'],
+      d:[['当座預金Ｇ銀行',350000],['支払手数料',150]], c:[['普通預金Ｆ銀行',350150]],
+      exp:'F銀行の口座から出た金額は合計350,150円なので、貸方は普通預金F銀行350,150円で一本にまとめる。内訳（350,000円の移動＋150円の手数料）は借方2行で表現。' },
+    { q:'当社は取引先から商品￥300,000の注文を受け、手付金として￥100,000を現金で受け取った。',
+      choices:['前受金','立替金','前払金','現金','売上','仮受金'],
+      d:[['現金',100000]], c:[['前受金',100000]],
+      exp:'注文段階では商品も現金全額も動いていないので、300,000円は仕訳に出てこない。受け取った手付金100,000円だけを前受金（負債）として計上。' },
+    { q:'得意先の財務状況が悪化し、前期に発生した売掛金￥70,000が貸倒れとなった。ただし、貸倒引当金の残高が￥30,000ある。',
+      choices:['貸倒引当金繰入額','貸倒引当金','売掛金','貸倒損失','売上','現金'],
+      d:[['貸倒引当金',30000],['貸倒損失',40000]], c:[['売掛金',70000]],
+      exp:'前期発生分の貸倒れは、まず貸倒引当金の残高30,000円を充当し、不足する40,000円を貸倒損失（費用）として処理する。' },
+    { q:'当社は得意先から￥500,000を期間３ヶ月、利率年１％で借り入れ、利息を差し引いた残額が当社の当座預金口座に入金された。利息は便宜的に月割りで計算すること。',
+      choices:['当座預金','借入金','支払利息','現金','受取利息','支払手形'],
+      d:[['当座預金',498750],['支払利息',1250]], c:[['借入金',500000]],
+      exp:'利息=500,000×1%×3/12=1,250円。借入金は額面500,000円で計上し、利息を差し引いた498,750円だけが実際に当座預金に入金される。' },
+    { q:'従業員に給料￥450,000を支給するに際して、所得税の源泉徴収額￥9,000と従業員の負担となる社会保険料￥10,000を差し引いた残額を現金で支払った。',
+      choices:['給料','現金','所得税預り金','法定福利費','社会保険料預り金','租税公課'],
+      d:[['給料',450000]], c:[['所得税預り金',9000],['社会保険料預り金',10000],['現金',431000]],
+      exp:'給料総額450,000円を計上し、源泉徴収分・社会保険料の従業員負担分は「預り金」として一時的に会社が預かる。残額431,000円を現金で支給。' },
+    { q:'法人税等の確定申告を行い、￥240,000を現金で納付した。',
+      choices:['現金','当座預金','未払法人税等','租税公課','仮払法人税等','法人税、住民税及び事業税'],
+      d:[['未払法人税等',240000]], c:[['現金',240000]],
+      exp:'確定申告での納付＝決算時に見積り計上していた未払法人税等（負債）を取り崩す処理。' },
+    { q:'当社（株式会社）の設立に際して株式200株を１株あたり￥8,000で発行し、払込金は当座預金口座に振り込まれた。',
+      choices:['仮受金','当座預金','普通預金','現金','繰越利益剰余金','資本金'],
+      d:[['当座預金',1600000]], c:[['資本金',1600000]],
+      exp:'200株×8,000円=1,600,000円。原則として払込金額の全額を資本金（純資産）として計上する。' },
+    { q:'X7年４月１日、建物を￥1,000,000で売却し、代金は後日受け取ることとした。この建物（取得原価￥1,200,000、残存価額ゼロ、耐用年数10年）はX5年３月１日に取得し、定額法により減価償却を行ってきたものである。なお、当社の決算日は毎年３月31日である。',
+      choices:['建物減価償却累計額','未収入金','減価償却費','固定資産売却益','建物','固定資産売却損'],
+      d:[['建物減価償却累計額',250000],['未収入金',1000000]], c:[['建物',1200000],['固定資産売却益',50000]],
+      exp:'年間減価償却費=1,200,000÷10=120,000円。X5.3.1取得〜X7.4.1売却（期首売却）までの減価償却累計額＝初年度1ヶ月分10,000円＋2期分240,000円＝250,000円。帳簿価額950,000円に対し1,000,000円で売却したので、差額50,000円が固定資産売却益。' },
+  ]
+},
+{
+  id:'kai2', name:'直前答練 第2回', color:'#0891b2',
+  desc:'小口現金・仮受金・税抜経理・証書貸付・有形固定資産の取得 など',
+  questions:[
+    { q:'小口現金係から、従業員の出張旅費￥30,000、印刷用紙・文房具など￥15,000、茶菓子代￥7,000の支払いの報告を受け、小切手を振り出して補給した。小口現金勘定に補給と使用の事実を記入する方法により仕訳を行うこと（定額資金前渡制度）。',
+      choices:['当座預金','旅費交通費','雑費','消耗品費','小口現金','現金'],
+      d:[['旅費交通費',30000],['消耗品費',15000],['雑費',7000],['小口現金',52000]], c:[['小口現金',52000],['当座預金',52000]],
+      exp:'①使用報告：旅費交通費30,000＋消耗品費15,000＋雑費7,000＝52,000円を小口現金（貸方）から差し引く。②補給：小切手振出で小口現金（借方）を52,000円分回復。2つの仕訳をまとめて表示。' },
+    { q:'出張中の従業員から当座預金口座に￥50,000の入金があったが、その内容は不明である。',
+      choices:['未収入金','前受金','当座預金','仮払金','仮受金','雑益'],
+      d:[['当座預金',50000]], c:[['仮受金',50000]],
+      exp:'内容不明の入金は、正体がわかるまで仮受金（負債）という仮の札で処理する。' },
+    { q:'かねて出張中の従業員から当座預金口座に振り込まれていた内容不明の入金額￥50,000は、得意先に対する売掛金の回収であることが判明した。',
+      choices:['売掛金','現金','仮受金','仮払金','当座預金','前受金'],
+      d:[['仮受金',50000]], c:[['売掛金',50000]],
+      exp:'仮の札（仮受金）をはがして正体（売掛金の回収）に貼り替える。売掛金という資産が回収されて減少。' },
+    { q:'信販会社より、クレジットカード払いの条件で販売した商品￥300,000分の代金が当座預金口座に入金された旨の連絡を受けた。手数料は売上金額の２％であり、代金回収時に認識する。',
+      choices:['当座預金','売上','電子記録債権','支払手数料','クレジット売掛金','現金'],
+      d:[['当座預金',294000],['支払手数料',6000]], c:[['クレジット売掛金',300000]],
+      exp:'回収時に手数料を認識する方法なので、販売時は全額（300,000円）でクレジット売掛金を計上済み。回収時に手数料6,000円（300,000×2%）を費用として認識し、差引294,000円が入金。' },
+    { q:'繰越利益剰余金を原資とした配当金￥500,000の支払いが株主総会で決議された。',
+      choices:['利益準備金','現金','未払配当金','当座預金','繰越利益剰余金','資本金'],
+      d:[['繰越利益剰余金',500000]], c:[['未払配当金',500000]],
+      exp:'決議されただけで実際の支払いはまだなので、未払配当金（負債）を計上する。繰越利益剰余金（純資産）を減少させる。' },
+    { q:'商品￥99,000（税込）を仕入れ、先方負担の商品の送料￥3,000とともに現金で支払った。消費税（10％）は税抜方式によって処理すること（送料には便宜的に消費税が課されないものとする）。',
+      choices:['仕入','仮受消費税','発送費','立替金','現金','仮払消費税'],
+      d:[['仕入',90000],['仮払消費税',9000],['立替金',3000]], c:[['現金',102000]],
+      exp:'税抜処理：99,000÷1.1=90,000円が仕入（税抜）、消費税9,000円は仮払消費税。送料3,000円は本来先方が負担すべき分を立て替えたので立替金（資産）。現金合計102,000円を支払い。' },
+    { q:'当社は得意先に対して商品￥165,000（税込）を売り上げ、代金のうち￥100,000は得意先振出しの小切手を受け取り、残額は掛けとした。消費税（10％）は税抜方式によって処理すること。',
+      choices:['仮受消費税','売上','前受金','現金','当座預金','売掛金'],
+      d:[['現金',100000],['売掛金',65000]], c:[['売上',150000],['仮受消費税',15000]],
+      exp:'税抜処理：165,000÷1.1=150,000円が売上（税抜）、消費税15,000円は仮受消費税。165,000円のうち100,000円は小切手（現金扱い）、残り65,000円が売掛金。' },
+    { q:'仕入先に対する買掛金￥110,000につき、本日、電子記録債務の発生記録が行われた旨の連絡を受けた。',
+      choices:['買掛金','電子記録債権','当座預金','電子記録債務','未払金','支払手形'],
+      d:[['買掛金',110000]], c:[['電子記録債務',110000]],
+      exp:'買掛金という負債が、電子記録債務という別の負債に姿を変えただけ。買掛金（負債）減少、電子記録債務（負債）増加。' },
+    { q:'当社は得意先に対して￥1,000,000の資金を期間２ヶ月、利率年３％で貸し付けた。資金の貸付けに際しては、借用証書を取り交わし、利息を差し引いた残額について小切手を振り出した。利息は月割りで計算すること。',
+      choices:['現金','貸付金','支払利息','当座預金','受取利息','借入金'],
+      d:[['貸付金',1000000]], c:[['当座預金',995000],['受取利息',5000]],
+      exp:'利息=1,000,000×3%×2/12=5,000円。貸付金は額面1,000,000円で計上し、利息を差し引いた995,000円だけを実際に小切手で渡す。' },
+    { q:'収入印紙￥900、郵便切手￥8,200、はがき￥5,000を購入し、代金は現金で支払った。',
+      choices:['雑費','貯蔵品','租税公課','現金','通信費','旅費交通費'],
+      d:[['租税公課',900],['通信費',13200]], c:[['現金',14100]],
+      exp:'収入印紙は租税公課、郵便切手・はがきは通信費（8,200+5,000=13,200円）。購入時点ではすべて費用として計上する。' },
+    { q:'本日、従業員給与から差し引いていた所得税￥40,000、および従業員に係る社会保険料￥50,000を現金で支払った。社会保険料のうち￥20,000は会社負担分であり、残額は従業員負担分（既に従業員給与から差し引いている）である。',
+      choices:['現金','給料','社会保険料預り金','所得税預り金','法定福利費','立替金'],
+      d:[['所得税預り金',40000],['社会保険料預り金',30000],['法定福利費',20000]], c:[['現金',90000]],
+      exp:'所得税40,000円は預り金の取崩し。社会保険料50,000円のうち従業員負担分30,000円（50,000-20,000）は預り金取崩し、会社負担分20,000円は法定福利費（費用）として新たに計上。' },
+    { q:'社員の出張に際し、交通費支払用のＩＣカードに現金￥9,000をチャージした。なお、当社はＩＣカードの会計処理について、チャージした際にその全額を費用処理する方法を採っている。',
+      choices:['旅費交通費','雑費','仮払金','給料','現金','当座預金'],
+      d:[['旅費交通費',9000]], c:[['現金',9000]],
+      exp:'チャージ時に全額費用処理する方法なので、仮払金を経由せず直接旅費交通費として計上する。' },
+    { q:'当社は旅客運輸業を営んでいる。この度、営業用にリムジンバスを購入し、車両本体価格￥6,000,000および登録料等の付随費用￥120,000の合計額のうち３分の１につき小切手を振り出して支払い、残額は月末に支払うこととした。',
+      choices:['現金','車両運搬具','買掛金','当座預金','未払金','雑費'],
+      d:[['車両運搬具',6120000]], c:[['当座預金',2040000],['未払金',4080000]],
+      exp:'車両運搬具=6,000,000+120,000=6,120,000円（付随費用も取得原価に含める）。3分の1（2,040,000円）は小切手、残り3分の2（4,080,000円）は未払金。' },
+    { q:'当社は数日前に社宅を月額￥200,000で賃借する契約をしていた。本日、最初の支払日を迎え、１ヶ月分の家賃と合わせて、不動産会社への仲介手数料（家賃１ヶ月分）と敷金（家賃２ヶ月分）が当座預金口座から引き落とされた。',
+      choices:['支払手数料','現金','当座預金','支払家賃','受取利息','差入保証金'],
+      d:[['支払家賃',200000],['支払手数料',200000],['差入保証金',400000]], c:[['当座預金',800000]],
+      exp:'家賃1ヶ月分200,000円→支払家賃（費用）。仲介手数料1ヶ月分200,000円→支払手数料（費用）。敷金2ヶ月分400,000円→将来返還される可能性がある差入保証金（資産）。合計800,000円が当座預金から引落し。' },
+    { q:'かねて受け取っていた約束手形（額面￥700,000）の支払期日を迎え、手形代金が当座預金口座に入金された。',
+      choices:['支払手形','受取手形','現金','当座預金','売掛金','買掛金'],
+      d:[['当座預金',700000]], c:[['受取手形',700000]],
+      exp:'受け取っていた手形＝受取手形（資産）。期日到来で回収されたので、受取手形が減少し当座預金が増加。' },
+  ]
+},
+{
+  id:'kai3', name:'直前答練 第3回', color:'#b45309',
+  desc:'商品券・役員借入金・電子記録債権電子記録債務・給料の支給 など',
+  questions:[
+    { q:'当社は商品￥600,000を売り上げ、￥100,000は他店発行の商品券を受け取り、残額は掛けとした。',
+      choices:['現金','売上','受取商品券','立替金','発送費','売掛金'],
+      d:[['受取商品券',100000],['売掛金',500000]], c:[['売上',600000]],
+      exp:'他店発行の商品券は、その発行体に持ち込めば現金化できる資産＝受取商品券。残りの500,000円は掛けなので売掛金。' },
+    { q:'商品販売時に受け取った商品券￥70,000を、発行体であるＮ区商店街連合会に持ち込み、現金と交換した。',
+      choices:['当座預金','現金','受取商品券','売上','電子記録債権','電子記録債務'],
+      d:[['現金',70000]], c:[['受取商品券',70000]],
+      exp:'受取商品券という資産を、現金という資産に交換しただけ。' },
+    { q:'X6年4月1日に、当社は役員Ａ氏より￥1,000,000（年利率2.7％、X7年3月31日返済、利息は元金返済時に支払う）を借り入れていた。本日（X7年３月31日）、Ａ氏に元利金を当座預金口座より返済した。利息は月割りで計算する。',
+      choices:['役員貸付金','役員借入金','支払利息','当座預金','前払利息','未払利息'],
+      d:[['役員借入金',1000000],['支払利息',27000]], c:[['当座預金',1027000]],
+      exp:'利息=1,000,000×2.7%×12/12=27,000円（1年分）。元金1,000,000円と利息27,000円の合計1,027,000円を当座預金から返済。' },
+    { q:'現金過不足￥11,000（借方残高）につき、その原因を調査していたが、受取手数料￥5,000および支払利息￥15,000の記帳もれが判明した。本日は決算日につき、残額は原因不明のため適切に処理を行った。',
+      choices:['現金','受取手数料','支払利息','現金過不足','雑損','雑益'],
+      d:[['支払利息',15000],['雑損',1000]], c:[['現金過不足',11000],['受取手数料',5000]],
+      exp:'現金過不足11,000円（借方）を解消。支払利息15,000円（記帳もれ）を追加、受取手数料5,000円（記帳もれ）を追加。差額1,000円（15,000-11,000-5,000+の逆算）は原因不明のため雑損として処理。' },
+    { q:'X5年12月15日、商品￥50,000をクレジット払いで売り上げた。代金は翌月末に信販会社より手数料５％を差し引かれた額が当座預金口座に入金される予定である。当該手数料は代金回収時に認識するものとする。X5年12月15日の仕訳を答えなさい。',
+      choices:['現金','売上','クレジット売掛金','買掛金','支払手数料','仕入'],
+      d:[['クレジット売掛金',50000]], c:[['売上',50000]],
+      exp:'手数料は回収時に認識する方法なので、販売時点（12月15日）では手数料を考慮せず、全額50,000円をクレジット売掛金として計上する。' },
+    { q:'X8年３月10日、電子記録債務の支払期日が到来し、当座預金口座より￥150,000が引き落とされた旨の通知を受けた。',
+      choices:['買掛金','現金','当座預金','売掛金','電子記録債権','電子記録債務'],
+      d:[['電子記録債務',150000]], c:[['当座預金',150000]],
+      exp:'電子記録債務（負債）の決済。当座預金（資産）が減少。' },
+    { q:'前期に貸し倒れた売掛金￥100,000のうち、￥10,000を当期に現金で回収した。前期の会計処理は適切に行われている。',
+      choices:['売掛金','貸倒損失','償却債権取立益','現金','貸倒引当金','貸倒引当金戻入'],
+      d:[['現金',10000]], c:[['償却債権取立益',10000]],
+      exp:'前期に貸倒処理済み（すでに帳簿から消えている）債権を当期に回収できた場合は、償却債権取立益（収益）として処理する。' },
+    { q:'次の納付書のとおり、必要な納税額を普通預金口座より納付した（消費税及び地方消費税、確定申告、合計額￥500,000）。なお、昨年度の決算整理は適切に行われている。',
+      choices:['仮払消費税','仮受消費税','未払消費税','現金','普通預金','未払法人税等'],
+      d:[['未払消費税',500000]], c:[['普通預金',500000]],
+      exp:'確定申告の納付＝決算時に計上していた未払消費税（負債）を取り崩す処理。' },
+    { q:'従業員Ｋ氏が出張から戻り、旅費￥60,000をＫ氏が立替払いした旨の報告を受けた。当該旅費は翌月のＫ氏への給与支払時に精算する予定のため、未払計上を行う。',
+      choices:['現金','給料','未払金','旅費交通費','未収金','買掛金'],
+      d:[['旅費交通費',60000]], c:[['未払金',60000]],
+      exp:'旅費という費用は発生しているが、支払いは翌月の給与精算時。確定した債務なので未払金（負債）として計上。' },
+    { q:'X4年９月30日、備品（取得年月日X1年4月1日、耐用年数8年、取得価額￥1,200,000、定額法・間接法、残存価額ゼロ、当期分の減価償却額を減価償却累計額勘定に記入しない方法）を￥650,000で売却し、代金は現金で受け取った。当社の決算日は毎期３月31日とする。',
+      choices:['備品','固定資産売却益','固定資産売却損','減価償却費','現金','備品減価償却累計額'],
+      d:[['備品減価償却累計額',450000],['減価償却費',75000],['現金',650000],['固定資産売却損',25000]], c:[['備品',1200000]],
+      exp:'年間減価償却費=1,200,000÷8=150,000円。X1.4.1〜X4.3.31（3年分）の累計額=450,000円。X4.4.1〜X4.9.30（6ヶ月分）の当期分減価償却費=75,000円。帳簿価額675,000円に対し650,000円で売却したので、差額25,000円は固定資産売却損。' },
+    { q:'X5年11月分の従業員への給料支給総額は￥30,000,000である。このうち、源泉所得税￥3,000,000と社会保険料の従業員負担分￥1,000,000、従業員負担の社員寮家賃￥5,000,000（当社が立替払い済み）を支給総額より差し引いた額を、普通預金口座より支払った。',
+      choices:['給料','普通預金','従業員預り金','従業員立替金','仮受金','現金'],
+      d:[['給料',30000000]], c:[['従業員預り金',4000000],['従業員立替金',5000000],['普通預金',21000000]],
+      exp:'源泉所得税3,000,000円と社会保険料1,000,000円は従業員預り金（4,000,000円）。社員寮家賃5,000,000円は会社が立て替えていた分の回収なので従業員立替金。残り21,000,000円を普通預金から支給。' },
+    { q:'当社は業務用ＩＣカードについて、チャージ時に仮払金として処理する方法を採用している。本日、業務用ＩＣカードに現金￥8,000をチャージし、領収書を受領したので、必要な処理を行なう。',
+      choices:['現金','当座預金','仮払金','仮受金','旅費交通費','買掛金'],
+      d:[['仮払金',8000]], c:[['現金',8000]],
+      exp:'チャージ時に仮払金として処理する方法なので、まだ使い道が確定していない支出として仮払金（資産）を計上する。' },
+    { q:'当社はＣ社から商品Ｐを仕入れる契約を締結し、手付金として￥120,000を普通預金口座より同社に支払った。',
+      choices:['現金','普通預金','当座預金','前受金','前渡金','仕入'],
+      d:[['前渡金',120000]], c:[['普通預金',120000]],
+      exp:'商品を受け取る前に支払った手付金は、前渡金（前払金と同じ意味の資産）として計上する。' },
+    { q:'次の納品書のとおり、商品として販売するために購入した物品（業務用タブレット￥100,000・業務用プリンター￥150,000、合計￥250,000）が到着し、適切に処理する。また、納品に際し先方負担の運賃￥10,000を現金で支払った（当該運賃相当額は、代金支払時に納品書の請求額より減額する）。',
+      choices:['仕入','現金','消耗品費','未払金','備品','買掛金'],
+      d:[['仕入',250000]], c:[['買掛金',240000],['現金',10000]],
+      exp:'販売目的の物品なので仕入（費用）で処理。運賃10,000円は本来先方負担なので、支払う買掛金から差し引く（250,000-10,000=240,000円）。運賃自体は現金で立替払い。' },
+    { q:'本日６月30日、同年４月１日に預け入れた３ヶ月定期預金￥1,000,000（年利率0.365％）が満期を迎えたため、利息とともに普通預金口座に振り替えた。なお、利息は日割りによって計算すること。',
+      choices:['普通預金','受取利息','支払利息','定期預金','当座預金','現金'],
+      d:[['普通預金',1000910]], c:[['定期預金',1000000],['受取利息',910]],
+      exp:'4/1〜6/30は91日間。利息=1,000,000×0.365%×91/365=910円。定期預金1,000,000円が普通預金に戻り、利息910円が上乗せされる。' },
+  ]
+},
+];
+
+/* ============ アプリ本体 ============ */
+const app = document.getElementById('app');
+let state = { examId:null, order:[], idx:0, correct:0, checked:false, lastResult:null };
+
+function allQuestionsFlat(){
+  let list = [];
+  EXAMS.forEach(ex=>{ ex.questions.forEach((q,i)=> list.push({examId:ex.id, examName:ex.name, ...q})); });
+  return list;
+}
+function shuffle(arr){
+  const a = arr.slice();
+  for(let i=a.length-1;i>0;i--){ const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]]; }
+  return a;
+}
+
+function renderHome(){
+  let html = `<header><h1>簿記3級 直前答練 仕訳問題</h1><p>第1問・仕訳15問×3回（原本の問題・答案用紙にもとづく）</p></header><div class="wrap">`;
+  html += `<button class="exam-btn all" onclick="startExam('all')">全3回ランダム 45問<span class="sub">第1回・第2回・第3回をシャッフルして通し練習</span></button>`;
+  EXAMS.forEach(ex=>{
+    html += `<button class="exam-btn" style="border-color:${ex.color}22" onclick="startExam('${ex.id}')">${ex.name}　仕訳15問<span class="sub">${ex.desc}</span></button>`;
+  });
+  html += `</div><footer>クレアール「直前答案練習会」第1〜3回の第1問（仕訳問題）を収録</footer>`;
+  app.innerHTML = html;
+}
+
+function startExam(examId){
+  let list;
+  if(examId==='all'){ list = shuffle(allQuestionsFlat()); }
+  else{
+    const ex = EXAMS.find(e=>e.id===examId);
+    list = ex.questions.map(q=>({examId:ex.id, examName:ex.name, ...q}));
+  }
+  state = { examId, list, idx:0, correct:0, checked:false, lastResult:null };
+  renderQuestion();
+}
+
+function currentQ(){ return state.list[state.idx]; }
+
+function renderQuestion(){
+  const q = currentQ();
+  const total = state.list.length;
+  const opts = q.choices.map(c=>`<option value="${c}">${c}</option>`).join('');
+  const rowsHtml = (side, n) => {
+    let h='';
+    for(let i=0;i<n;i++){
+      h += `<div class="row"><select id="${side}-acc-${i}"><option value="">科目を選択</option>${opts}</select><input id="${side}-amt-${i}" type="number" inputmode="numeric" placeholder="金額"></div>`;
+    }
+    return h;
+  };
+  let html = `<header>
+    <button class="home-link" onclick="renderHome()">← 回を選び直す</button>
+    <h1 style="margin-top:6px">${q.examName}</h1>
+    <p>問題 ${state.idx+1} / ${total}　正解 <span id="scoreText">${state.correct}</span>問</p>
+  </header>
+  <div class="wrap">
+  <div class="progress-bar"><div class="progress-bar-fill" style="width:${(state.idx/total*100)}%"></div></div>
+  <div class="card">
+    <span class="qtag">第1問</span>
+    <p class="qtext">${q.q}</p>
+    <div class="col-label">借方</div>
+    <div id="debit-rows">${rowsHtml('debit', Math.max(2,q.d.length))}</div>
+    <button class="addrow" onclick="addRow('debit')">＋ 借方の行を追加</button>
+    <div class="col-label">貸方</div>
+    <div id="credit-rows">${rowsHtml('credit', Math.max(2,q.c.length))}</div>
+    <button class="addrow" onclick="addRow('credit')">＋ 貸方の行を追加</button>
+    <div class="btnbar">
+      <button class="btn btn-primary" id="checkBtn" onclick="checkAnswer()">答え合わせ</button>
+    </div>
+  </div>
+  <div id="resultArea"></div>
+  </div>`;
+  app.innerHTML = html;
+}
+
+function addRow(side){
+  const container = document.getElementById(side+'-rows');
+  const n = container.children.length;
+  if((side==='debit' && n>=4) || (side==='credit' && n>=3)) return;
+  const q = currentQ();
+  const opts = q.choices.map(c=>`<option value="${c}">${c}</option>`).join('');
+  const div = document.createElement('div');
+  div.className='row';
+  div.innerHTML = `<select id="${side}-acc-${n}"><option value="">科目を選択</option>${opts}</select><input id="${side}-amt-${n}" type="number" inputmode="numeric" placeholder="金額">`;
+  container.appendChild(div);
+}
+
+function collectSide(side){
+  const container = document.getElementById(side+'-rows');
+  const dict = {};
+  [...container.children].forEach(row=>{
+    const sel = row.querySelector('select');
+    const inp = row.querySelector('input');
+    const acc = sel.value;
+    const amt = parseInt(inp.value,10);
+    if(acc && amt>0) dict[acc] = (dict[acc]||0) + amt;
+  });
+  return dict;
+}
+function toDict(pairs){
+  const d={};
+  pairs.forEach(([a,amt])=>{ d[a]=(d[a]||0)+amt; });
+  return d;
+}
+function dictsEqual(a,b){
+  const ak=Object.keys(a), bk=Object.keys(b);
+  if(ak.length!==bk.length) return false;
+  return ak.every(k=> b[k]===a[k]);
+}
+
+function checkAnswer(){
+  const q = currentQ();
+  const userD = collectSide('debit');
+  const userC = collectSide('credit');
+  const correctD = toDict(q.d);
+  const correctC = toDict(q.c);
+  const isCorrect = dictsEqual(userD, correctD) && dictsEqual(userC, correctC);
+  if(isCorrect){ state.correct++; document.getElementById('scoreText').textContent = state.correct; }
+
+  const rowsHtml = (pairs) => pairs.map(([a,amt])=>`<tr><td>${a}</td><td class="amt">${amt.toLocaleString()}</td></tr>`).join('');
+  let html = `<div class="result-banner ${isCorrect?'ok':'ng'}">${isCorrect?'○ 正解です':'× もう一度確認しましょう'}</div>
+    <div class="card">
+      <div class="col-label">正しい仕訳</div>
+      <table class="answer-table">
+        <tr><th>借方科目</th><th style="text-align:right">金額</th><th>貸方科目</th><th style="text-align:right">金額</th></tr>
+        ${mergeRows(q.d,q.c)}
+      </table>
+      <div class="col-label">解説</div>
+      <div class="explain">${q.exp}</div>
+      <div class="btnbar">
+        ${state.idx < state.list.length-1
+          ? `<button class="btn btn-primary" onclick="nextQuestion()">次の問題へ</button>`
+          : `<button class="btn btn-primary" onclick="showSummary()">結果を見る</button>`}
+        <button class="btn btn-ghost" onclick="renderHome()">回を選び直す</button>
+      </div>
+    </div>`;
+  document.getElementById('resultArea').innerHTML = html;
+  document.getElementById('checkBtn').disabled = true;
+  document.getElementById('resultArea').scrollIntoView({behavior:'smooth', block:'start'});
+}
+
+function mergeRows(d,c){
+  const n = Math.max(d.length, c.length);
+  let rows='';
+  for(let i=0;i<n;i++){
+    const dd = d[i] ? `<td>${d[i][0]}</td><td class="amt">${d[i][1].toLocaleString()}</td>` : `<td></td><td></td>`;
+    const cc = c[i] ? `<td>${c[i][0]}</td><td class="amt">${c[i][1].toLocaleString()}</td>` : `<td></td><td></td>`;
+    rows += `<tr>${dd}${cc}</tr>`;
+  }
+  return rows;
+}
+
+function nextQuestion(){
+  state.idx++;
+  renderQuestion();
+}
+
+function showSummary(){
+  const total = state.list.length;
+  const pct = Math.round(state.correct/total*100);
+  let html = `<header><h1>結果</h1></header>
+  <div class="wrap">
+    <div class="card score-summary">
+      <div class="label">正答率</div>
+      <div class="big">${pct}%</div>
+      <div class="label">${state.correct} / ${total} 問正解</div>
+    </div>
+    <div class="btnbar">
+      <button class="btn btn-primary" onclick="startExam('${state.examId}')">もう一度この回を解く</button>
+    </div>
+    <div class="btnbar">
+      <button class="btn btn-ghost" onclick="renderHome()">回を選び直す</button>
+    </div>
+  </div>`;
+  app.innerHTML = html;
+}
+
+renderHome();
+</script>
+</body>
+</html>

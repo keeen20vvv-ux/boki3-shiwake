@@ -15,15 +15,22 @@
   #app{max-width:480px;margin:0 auto;min-height:100vh;background:var(--bg);padding-bottom:40px;}
   header{background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#fff;padding:20px 16px 16px;}
   header h1{margin:0;font-size:18px;font-weight:700;}
-  header p{margin:4px 0 0;font-size:12px;opacity:.85;}
+  header p{margin:4px 0 0;font-size:12px;opacity:.85;display:flex;align-items:center;gap:8px;flex-wrap:wrap;}
+  .timer{display:inline-block;background:rgba(255,255,255,.2);padding:2px 8px;border-radius:6px;font-weight:700;font-variant-numeric:tabular-nums;}
+  .timer.over{background:#fecaca;color:#7f1d1d;}
   .wrap{padding:16px;}
   .card{background:var(--card);border-radius:14px;padding:16px;margin-bottom:14px;box-shadow:0 1px 3px rgba(0,0,0,.06);}
+  .section-title{font-size:13px;font-weight:700;color:var(--sub);margin:18px 4px 8px;}
   .exam-btn{display:block;width:100%;text-align:left;background:var(--card);border:1.5px solid var(--border);border-radius:14px;padding:16px;margin-bottom:12px;cursor:pointer;font-size:15px;font-weight:700;color:var(--text);}
   .exam-btn .sub{display:block;font-size:12px;font-weight:400;color:var(--sub);margin-top:4px;}
+  .exam-btn .lastscore{display:inline-block;font-size:11px;font-weight:700;color:var(--accent);background:var(--accent-light);padding:2px 8px;border-radius:6px;margin-top:6px;}
   .exam-btn:active{background:var(--accent-light);}
   .exam-btn.all{background:linear-gradient(135deg,var(--accent),var(--accent-dark));color:#fff;border:none;}
   .exam-btn.all .sub{color:#e0e7ff;}
-  .progress-row{display:flex;justify-content:space-between;align-items:center;font-size:12px;color:var(--sub);margin-bottom:8px;}
+  .exam-btn.all .lastscore{background:rgba(255,255,255,.25);color:#fff;}
+  .exam-btn.weak{background:var(--ng-bg);border-color:#fecaca;}
+  .exam-btn.weak .sub{color:#991b1b;}
+  .exam-btn:disabled{opacity:.5;cursor:default;}
   .progress-bar{height:6px;background:var(--border);border-radius:3px;overflow:hidden;margin-bottom:16px;}
   .progress-bar-fill{height:100%;background:var(--accent);border-radius:3px;transition:width .25s;}
   .qtext{font-size:15px;line-height:1.7;margin:0 0 14px;}
@@ -50,11 +57,16 @@
   .explain{background:var(--bg);border-radius:10px;padding:12px 14px;font-size:13px;line-height:1.7;color:var(--text);}
   .explain b{color:var(--accent-dark);}
   .home-link{background:none;border:none;color:#fff;font-size:13px;cursor:pointer;padding:0;text-decoration:underline;opacity:.9;}
-  .score-summary{text-align:center;padding:30px 10px;}
+  .score-summary{text-align:center;padding:26px 10px 10px;}
   .score-summary .big{font-size:44px;font-weight:800;color:var(--accent);margin:10px 0;}
   .score-summary .label{font-size:13px;color:var(--sub);}
+  .qchip-wrap{display:flex;flex-wrap:wrap;justify-content:center;padding:4px 0 14px;}
+  .qchip{display:inline-flex;align-items:center;justify-content:center;width:28px;height:28px;border-radius:8px;font-size:12px;font-weight:700;margin:3px;}
+  .qchip.ok{background:var(--ok-bg);color:var(--ok);}
+  .qchip.ng{background:var(--ng-bg);color:var(--ng);}
   footer{text-align:center;font-size:11px;color:var(--sub);padding:20px 16px 0;}
   select:focus,input:focus{outline:2px solid var(--accent);}
+  .note{font-size:11px;color:var(--sub);background:var(--bg);border-radius:8px;padding:8px 10px;margin-bottom:12px;line-height:1.6;}
 </style>
 </head>
 <body>
@@ -266,13 +278,145 @@ const EXAMS = [
 },
 ];
 
+/* ============ 出題データ：精算表・決算整理仕訳（第3問の決算整理事項を仕訳問題化） ============
+   第1回・第2回は決算整理事項が問題文に明記されているため全項目を収録。
+   第3回は「推定形式」（決算整理事項が文章化されておらず精算表の数字から推定する形式）のため、
+   問題文で明記されている2項目（現金過不足・当座借越）のみを確実な内容として収録している。 */
+const SEISAN = [
+{
+  id:'seisan1', name:'精算表 決算整理仕訳（第1回）', color:'#6d28d9',
+  desc:'仮受金・当座借越・貸倒引当金・売上原価・減価償却・経過勘定・消費税・法人税等',
+  questions:[
+    { q:'【第1回・精算表①】決算にあたり、仮受金￥70,000の全額は、得意先に対する売掛金を回収したものであることが判明した。',
+      choices:['仮受金','売掛金','前受金','現金','売上','貸倒引当金'],
+      d:[['仮受金',70000]], c:[['売掛金',70000]],
+      exp:'仮の科目（仮受金）を正体（売掛金の回収）に貼り替える。仮受金（負債）と売掛金（資産）をともに減少させる。' },
+    { q:'【第1回・精算表②】当社は取引銀行との間で￥300,000を限度とする当座借越契約を結んでいる。決算に際し、当座預金勘定の貸方残高￥20,000を借入金勘定に振り替える。',
+      choices:['当座預金','借入金','当座借越','支払利息','現金','普通預金'],
+      d:[['当座預金',20000]], c:[['借入金',20000]],
+      exp:'当座預金が貸方残高になっているのは、実質的に銀行からの借金。正体どおり借入金（負債）に振り替える。' },
+    { q:'【第1回・精算表③】期末売上債権（受取手形￥340,000、売掛金￥270,000。ただし売掛金のうち￥70,000は上記の仮受金精算により回収済み）の残高に対して４％の貸倒引当金を差額補充法により設定する。決算整理前の貸倒引当金残高は￥18,000である。',
+      choices:['貸倒引当金','貸倒引当金繰入','貸倒損失','売掛金','受取手形','貸倒引当金戻入'],
+      d:[['貸倒引当金繰入',3600]], c:[['貸倒引当金',3600]],
+      exp:'売上債権＝受取手形340,000＋売掛金200,000（270,000－70,000）＝540,000円。540,000×4%＝21,600円が必要な残高。すでにある18,000円との差額3,600円だけを繰り入れる（差額補充法）。' },
+    { q:'【第1回・精算表④】商品の期末棚卸高は￥90,000であった。売上原価の計算は「仕入」の行で行う。決算整理前の繰越商品（期首商品棚卸高）は￥45,000である。',
+      choices:['仕入','繰越商品','売上原価','売上','貸倒引当金','前払費用'],
+      d:[['仕入',45000],['繰越商品',90000]], c:[['繰越商品',45000],['仕入',90000]],
+      exp:'期首棚卸高45,000円をいったん仕入へ振り替え、期末棚卸高90,000円を繰越商品（資産）として計上し直し、その分だけ仕入（＝売上原価）から差し引く。' },
+    { q:'【第1回・精算表⑤】有形固定資産の減価償却を次の条件により行う。建物：残存価額ゼロ、耐用年数30年、定額法、間接法（取得原価￥3,000,000）。車両運搬具：残存価額ゼロ、耐用年数10年、定額法、間接法（取得原価￥800,000）。',
+      choices:['減価償却費','建物減価償却累計額','車両運搬具減価償却累計額','建物','車両運搬具','固定資産売却損'],
+      d:[['減価償却費',180000]], c:[['建物減価償却累計額',100000],['車両運搬具減価償却累計額',80000]],
+      exp:'建物＝3,000,000÷30＝100,000円。車両運搬具＝800,000÷10＝80,000円。合計180,000円を減価償却費として計上し、それぞれの減価償却累計額（資産のマイナス）を増やす。' },
+    { q:'【第1回・精算表⑥】保険料の前払分が￥20,000ある。',
+      choices:['前払保険料','支払保険料','未払保険料','前受金','保険料','貯蔵品'],
+      d:[['前払保険料',20000]], c:[['支払保険料',20000]],
+      exp:'まだ提供を受けていない期間の分は前払保険料（資産）として繰り延べ、当期の費用（支払保険料）から差し引く。' },
+    { q:'【第1回・精算表⑦】地代の前受分が￥40,000ある。',
+      choices:['受取地代','前受地代','未収地代','前払費用','受取家賃','前受金'],
+      d:[['受取地代',40000]], c:[['前受地代',40000]],
+      exp:'まだ提供していない期間の分を先にもらっている＝前受地代（負債）。当期の収益（受取地代）から差し引く。' },
+    { q:'【第1回・精算表⑧】受取家賃￥800,000は、当期の10月より当社建物の一部を賃貸していることに伴い受け取った５ヶ月分である。決算にあたり、未だ受け取っていない１ヶ月分（３月分）の家賃について適切な処理を行う。',
+      choices:['未収家賃','前受家賃','受取家賃','前払費用','未払家賃','支払家賃'],
+      d:[['未収家賃',160000]], c:[['受取家賃',160000]],
+      exp:'月額家賃＝800,000÷5ヶ月＝160,000円。まだ受け取っていない3月分も当期の収益として計上し、その分は未収家賃（資産）として計上する。' },
+    { q:'【第1回・精算表⑨】当期分の法人税、住民税及び事業税￥400,000を計上する。仮払法人税等（中間納付額）は￥210,000である。',
+      choices:['法人税、住民税及び事業税','仮払法人税等','未払法人税等','租税公課','未払消費税','法人税等調整額'],
+      d:[['法人税、住民税及び事業税',400000]], c:[['仮払法人税等',210000],['未払法人税等',190000]],
+      exp:'年税額400,000円のうち、中間納付分210,000円はすでに仮払法人税等として計上済み。残り190,000円を未払法人税等として計上する。' },
+    { q:'【第1回・精算表⑩】消費税（税抜方式）について必要な決算整理を行う。仮受消費税は￥54,000、仮払消費税は￥30,000である。',
+      choices:['仮受消費税','仮払消費税','未払消費税','租税公課','未収消費税','法人税、住民税及び事業税'],
+      d:[['仮受消費税',54000]], c:[['仮払消費税',30000],['未払消費税',24000]],
+      exp:'仮受消費税54,000円から仮払消費税30,000円を差し引いた24,000円が、税務署に納めるべき未払消費税（負債）となる。' },
+  ]
+},
+{
+  id:'seisan2', name:'精算表 決算整理仕訳（第2回）', color:'#be185d',
+  desc:'仮払金・現金過不足・貸倒引当金戻入・売上原価勘定・減価償却の月割り など',
+  questions:[
+    { q:'【第2回・決算整理①】仮払金￥160,000はX5年１月２日に購入した備品（耐用年数8年、残存価額ゼロ）の代金を計上したものであるため、適切な勘定に振り替える。',
+      choices:['備品','仮払金','建物','消耗品費','未払金','仮払消費税'],
+      d:[['備品',160000]], c:[['仮払金',160000]],
+      exp:'中身が判明した仮払金を、正しい勘定（備品）に振り替える。' },
+    { q:'【第2回・決算整理②】現金過不足（決算整理前残高￥5,000、貸方）に関して、普通預金に係る利息受取額の記入漏れ￥8,000が判明した。残額は原因不明のため、雑損または雑益として処理する。',
+      choices:['現金過不足','普通預金','受取利息','雑損','雑益','支払利息'],
+      d:[['普通預金',8000],['現金過不足',5000]], c:[['受取利息',8000],['雑益',5000]],
+      exp:'記入もれだった利息受取8,000円を普通預金・受取利息として計上する。もともとあった現金過不足の貸方残高5,000円は原因が分からないので、雑益として振り替えて消し込む。' },
+    { q:'【第2回・決算整理③】期末売上債権（受取手形￥200,000、売掛金￥300,000）の残高に対して２％の貸倒引当金を差額補充法により設定する。決算整理前の貸倒引当金残高は￥11,000である。',
+      choices:['貸倒引当金','貸倒引当金繰入','貸倒損失','貸倒引当金戻入','売掛金','受取手形'],
+      d:[['貸倒引当金',1000]], c:[['貸倒引当金戻入',1000]],
+      exp:'売上債権500,000円（200,000＋300,000）×2%＝10,000円が必要な残高。すでに11,000円あるので、多すぎる分1,000円を戻し入れる（貸倒引当金戻入は収益）。' },
+    { q:'【第2回・決算整理④】期末商品棚卸高は￥14,000であった。決算整理前の繰越商品（期首商品棚卸高）は￥85,000、当期商品仕入高（仕入）は￥420,000である。売上原価は「売上原価」の行で計算する。',
+      choices:['売上原価','繰越商品','仕入','売上','貸倒引当金','前払費用'],
+      d:[['売上原価',85000],['売上原価',420000],['繰越商品',14000]], c:[['繰越商品',85000],['仕入',420000],['売上原価',14000]],
+      exp:'売上原価勘定で計算する方法。期首棚卸高85,000円と当期仕入高420,000円をいったん売上原価に集め、期末棚卸高14,000円だけを繰越商品（資産）に戻す。売上原価の借方合計519,000円が今期の売上原価。' },
+    { q:'【第2回・決算整理⑤】建物（耐用年数30年、残存価額は取得原価の10％、取得原価￥3,000,000）と備品（耐用年数8年、残存価額ゼロ、既存分の取得原価￥400,000。上記①でX5年1月2日取得と判明した新備品￥160,000も同条件）について、定額法により減価償却を行う。',
+      choices:['減価償却費','建物減価償却累計額','備品減価償却累計額','建物','備品','固定資産売却損'],
+      d:[['減価償却費',145000]], c:[['建物減価償却累計額',90000],['備品減価償却累計額',55000]],
+      exp:'建物＝(3,000,000－300,000)÷30＝90,000円。既存備品＝400,000÷8＝50,000円。新備品（X5年1月2日取得、3ヶ月分）＝160,000÷8×3/12＝5,000円。備品分の合計55,000円。減価償却費の合計は145,000円。' },
+    { q:'【第2回・決算整理⑥】保険料のうち￥36,000は、X5年1月１日に向こう１年分の保険料を前払いしたものである。決算日はX5年3月31日である。',
+      choices:['前払保険料','保険料','未払保険料','前受金','貯蔵品','前払費用'],
+      d:[['前払保険料',27000]], c:[['保険料',27000]],
+      exp:'月額＝36,000÷12＝3,000円。X5年1月1日払い→決算日3月31日までに経過したのは3ヶ月分（9,000円、当期費用のまま）。残り9ヶ月分27,000円は前払保険料（資産）として繰り延べる。' },
+    { q:'【第2回・決算整理⑦】受取家賃は7年前より賃貸している倉庫に関するものであり、毎年7月1日に向こう1年分の賃料を受け取っている。決算整理前の受取家賃勘定残高は￥270,000である。',
+      choices:['受取家賃','前受家賃','未収家賃','前払費用','支払家賃','前受金'],
+      d:[['受取家賃',54000]], c:[['前受家賃',54000]],
+      exp:'決算整理前の270,000円は「期首再振替3ヶ月分＋当期受取12ヶ月分＝15ヶ月分」。月額＝270,000÷15＝18,000円。次期（4〜6月）の3ヶ月分54,000円を前受家賃として繰り延べる。' },
+    { q:'【第2回・決算整理⑧】消費税（税抜方式）の処理を適切に行う。仮受消費税は￥60,000、仮払消費税は￥14,000である。',
+      choices:['仮受消費税','仮払消費税','未払消費税','租税公課','未収消費税','雑損'],
+      d:[['仮受消費税',60000]], c:[['仮払消費税',14000],['未払消費税',46000]],
+      exp:'仮受消費税60,000円から仮払消費税14,000円を差し引いた46,000円が、税務署に納めるべき未払消費税（負債）。' },
+    { q:'【第2回・決算整理⑨】当期の所得に係る法人税、住民税及び事業税は￥150,000と算定されたため、未払法人税等を計上する（この期は中間納付を行っていない）。',
+      choices:['法人税、住民税及び事業税','未払法人税等','仮払法人税等','租税公課','未払消費税','法人税等調整額'],
+      d:[['法人税、住民税及び事業税',150000]], c:[['未払法人税等',150000]],
+      exp:'この問題では仮払法人税等の中間納付がないため、算定された150,000円の全額を未払法人税等として計上する。' },
+  ]
+},
+{
+  id:'seisan3', name:'精算表 決算整理仕訳（第3回・一部）', color:'#78716c',
+  desc:'現金過不足・当座借越の2問のみ収録（他の決算整理事項は精算表の数字から推定する形式で、文章化されていないため今回は見送り）',
+  questions:[
+    { q:'【第3回・精算表】試算表欄の現金過不足￥2,000（借方残高）は、通信費￥1,600の計上漏れにより発生したものである。残額については不明のため、雑損または雑益として処理する。',
+      choices:['現金過不足','通信費','雑損','雑益','現金','支払家賃'],
+      d:[['通信費',1600],['雑損',400]], c:[['現金過不足',2000]],
+      exp:'記帳もれの通信費1,600円を費用計上。残る差額400円は原因不明のため雑損として処理し、借方残高だった現金過不足2,000円を消し込む。' },
+    { q:'【第3回・精算表】当社は取引銀行との間で限度額を￥300,000とする当座借越契約を締結している。決算に際し、当座預金勘定の貸方残高￥10,000を「当座借越」勘定に振り替える。',
+      choices:['当座預金','当座借越','借入金','支払利息','現金','普通預金'],
+      d:[['当座預金',10000]], c:[['当座借越',10000]],
+      exp:'当座預金が貸方残高になっているのは、実質的に銀行からの借金。この精算表では「当座借越」という勘定名で振り替える。' },
+  ]
+},
+];
+
+const ALL_GROUPS = [...EXAMS, ...SEISAN];
+function findGroup(id){ return ALL_GROUPS.find(g=>g.id===id); }
+
 /* ============ アプリ本体 ============ */
 const app = document.getElementById('app');
-let state = { examId:null, order:[], idx:0, correct:0, checked:false, lastResult:null };
+let state = { examId:null, list:[], idx:0, correct:0, results:[] };
+let timerInterval = null;
+let examStartTime = null;
 
-function allQuestionsFlat(){
+const WRONG_KEY = 'shiwake_wrong_v1';
+function getWrongSet(){
+  try{ return new Set(JSON.parse(localStorage.getItem(WRONG_KEY)||'[]')); }catch(e){ return new Set(); }
+}
+function saveWrongSet(set){ localStorage.setItem(WRONG_KEY, JSON.stringify([...set])); }
+
+function lastResultOf(id){
+  try{ return JSON.parse(localStorage.getItem('shiwake_last_'+id)); }catch(e){ return null; }
+}
+function saveLastResult(id, correct, total){
+  const pct = Math.round(correct/total*100);
+  localStorage.setItem('shiwake_last_'+id, JSON.stringify({correct, total, pct}));
+}
+function lastScoreBadge(id){
+  const r = lastResultOf(id);
+  return r ? `<span class="lastscore">前回 ${r.correct}/${r.total}（${r.pct}%）</span>` : '';
+}
+
+function flatten(groups){
   let list = [];
-  EXAMS.forEach(ex=>{ ex.questions.forEach((q,i)=> list.push({examId:ex.id, examName:ex.name, ...q})); });
+  groups.forEach(g=>{ g.questions.forEach((q,i)=> list.push({examId:g.id, examName:g.name, _key:g.id+'-'+i, ...q})); });
   return list;
 }
 function shuffle(arr){
@@ -281,24 +425,68 @@ function shuffle(arr){
   return a;
 }
 
+function stopTimer(){
+  if(timerInterval){ clearInterval(timerInterval); timerInterval=null; }
+}
+function startTimer(){
+  stopTimer();
+  examStartTime = Date.now();
+  timerInterval = setInterval(updateTimerDisplay, 1000);
+  updateTimerDisplay();
+}
+function updateTimerDisplay(){
+  const el = document.getElementById('timerText');
+  if(!el){ return; }
+  const sec = Math.floor((Date.now()-examStartTime)/1000);
+  const mm = String(Math.floor(sec/60)).padStart(2,'0');
+  const ss = String(sec%60).padStart(2,'0');
+  el.textContent = mm+':'+ss;
+  el.classList.toggle('over', sec>=1200 && state.list.length===15);
+}
+
+function onAmtFocus(el){ el.value = el.value.replace(/,/g,''); }
+function onAmtBlur(el){
+  const digits = el.value.replace(/[^0-9]/g,'');
+  el.value = digits ? Number(digits).toLocaleString() : '';
+}
+
 function renderHome(){
-  let html = `<header><h1>簿記3級 直前答練 仕訳問題</h1><p>第1問・仕訳15問×3回（原本の問題・答案用紙にもとづく）</p></header><div class="wrap">`;
-  html += `<button class="exam-btn all" onclick="startExam('all')">全3回ランダム 45問<span class="sub">第1回・第2回・第3回をシャッフルして通し練習</span></button>`;
+  stopTimer();
+  const wrongCount = getWrongSet().size;
+  let html = `<header><h1>簿記3級 直前答練 仕訳問題</h1><p>第1問・仕訳15問×3回＋精算表の決算整理仕訳</p></header><div class="wrap">`;
+
+  html += `<button class="exam-btn weak" onclick="startExam('weak')" ${wrongCount===0?'disabled':''}>🔁 苦手問題だけ復習（${wrongCount}問）<span class="sub">${wrongCount===0?'間違えた問題がここに自動で貯まります':'一度でも間違えた問題だけをまとめて出題'}</span></button>`;
+
+  html += `<div class="section-title">仕訳問題（15問×3回・20分タイムアタック）</div>`;
+  html += `<button class="exam-btn all" onclick="startExam('all')">全3回ランダム 45問<span class="sub">第1回・第2回・第3回をシャッフルして通し練習</span><br>${lastScoreBadge('all')}</button>`;
   EXAMS.forEach(ex=>{
-    html += `<button class="exam-btn" style="border-color:${ex.color}22" onclick="startExam('${ex.id}')">${ex.name}　仕訳15問<span class="sub">${ex.desc}</span></button>`;
+    html += `<button class="exam-btn" style="border-color:${ex.color}22" onclick="startExam('${ex.id}')">${ex.name}　仕訳15問<span class="sub">${ex.desc}</span><br>${lastScoreBadge(ex.id)}</button>`;
   });
-  html += `</div><footer>クレアール「直前答案練習会」第1〜3回の第1問（仕訳問題）を収録</footer>`;
+
+  html += `<div class="section-title">精算表・決算整理仕訳</div>`;
+  SEISAN.forEach(ex=>{
+    html += `<button class="exam-btn" style="border-color:${ex.color}22" onclick="startExam('${ex.id}')">${ex.name}<span class="sub">${ex.desc}</span><br>${lastScoreBadge(ex.id)}</button>`;
+  });
+
+  html += `</div><footer>クレアール「直前答案練習会」第1〜3回の第1問（仕訳問題）・第3問（決算整理事項）を収録</footer>`;
   app.innerHTML = html;
 }
 
 function startExam(examId){
   let list;
-  if(examId==='all'){ list = shuffle(allQuestionsFlat()); }
-  else{
-    const ex = EXAMS.find(e=>e.id===examId);
-    list = ex.questions.map(q=>({examId:ex.id, examName:ex.name, ...q}));
+  if(examId==='all'){ list = shuffle(flatten(EXAMS)); }
+  else if(examId==='weak'){
+    const wrong = getWrongSet();
+    if(wrong.size===0) return;
+    list = shuffle(flatten(ALL_GROUPS).filter(q=>wrong.has(q._key)));
   }
-  state = { examId, list, idx:0, correct:0, checked:false, lastResult:null };
+  else{
+    const g = findGroup(examId);
+    if(!g) return;
+    list = g.questions.map((q,i)=>({examId:g.id, examName:g.name, _key:g.id+'-'+i, ...q}));
+  }
+  state = { examId, list, idx:0, correct:0, results:[] };
+  startTimer();
   renderQuestion();
 }
 
@@ -311,19 +499,19 @@ function renderQuestion(){
   const rowsHtml = (side, n) => {
     let h='';
     for(let i=0;i<n;i++){
-      h += `<div class="row"><select id="${side}-acc-${i}"><option value="">科目を選択</option>${opts}</select><input id="${side}-amt-${i}" type="number" inputmode="numeric" placeholder="金額"></div>`;
+      h += `<div class="row"><select id="${side}-acc-${i}"><option value="">科目を選択</option>${opts}</select><input id="${side}-amt-${i}" type="text" inputmode="numeric" placeholder="金額" onfocus="onAmtFocus(this)" onblur="onAmtBlur(this)"></div>`;
     }
     return h;
   };
   let html = `<header>
     <button class="home-link" onclick="renderHome()">← 回を選び直す</button>
     <h1 style="margin-top:6px">${q.examName}</h1>
-    <p>問題 ${state.idx+1} / ${total}　正解 <span id="scoreText">${state.correct}</span>問</p>
+    <p>問題 ${state.idx+1} / ${total}　正解 <span id="scoreText">${state.correct}</span>問　<span id="timerText" class="timer">00:00</span></p>
   </header>
   <div class="wrap">
   <div class="progress-bar"><div class="progress-bar-fill" style="width:${(state.idx/total*100)}%"></div></div>
   <div class="card">
-    <span class="qtag">第1問</span>
+    <span class="qtag">問題 ${state.idx+1}</span>
     <p class="qtext">${q.q}</p>
     <div class="two-col">
       <div class="col">
@@ -344,6 +532,7 @@ function renderQuestion(){
   <div id="resultArea"></div>
   </div>`;
   app.innerHTML = html;
+  updateTimerDisplay();
 }
 
 function addRow(side){
@@ -354,7 +543,7 @@ function addRow(side){
   const opts = q.choices.map(c=>`<option value="${c}">${c}</option>`).join('');
   const div = document.createElement('div');
   div.className='row';
-  div.innerHTML = `<select id="${side}-acc-${n}"><option value="">科目を選択</option>${opts}</select><input id="${side}-amt-${n}" type="number" inputmode="numeric" placeholder="金額">`;
+  div.innerHTML = `<select id="${side}-acc-${n}"><option value="">科目を選択</option>${opts}</select><input id="${side}-amt-${n}" type="text" inputmode="numeric" placeholder="金額" onfocus="onAmtFocus(this)" onblur="onAmtBlur(this)">`;
   container.appendChild(div);
 }
 
@@ -365,7 +554,7 @@ function collectSide(side){
     const sel = row.querySelector('select');
     const inp = row.querySelector('input');
     const acc = sel.value;
-    const amt = parseInt(inp.value,10);
+    const amt = parseInt(inp.value.replace(/[^0-9]/g,''),10);
     if(acc && amt>0) dict[acc] = (dict[acc]||0) + amt;
   });
   return dict;
@@ -388,9 +577,18 @@ function checkAnswer(){
   const correctD = toDict(q.d);
   const correctC = toDict(q.c);
   const isCorrect = dictsEqual(userD, correctD) && dictsEqual(userC, correctC);
-  if(isCorrect){ state.correct++; document.getElementById('scoreText').textContent = state.correct; }
 
-  const rowsHtml = (pairs) => pairs.map(([a,amt])=>`<tr><td>${a}</td><td class="amt">${amt.toLocaleString()}</td></tr>`).join('');
+  state.results.push(isCorrect);
+  const wrong = getWrongSet();
+  if(isCorrect){
+    state.correct++;
+    document.getElementById('scoreText').textContent = state.correct;
+    wrong.delete(q._key);
+  } else {
+    wrong.add(q._key);
+  }
+  saveWrongSet(wrong);
+
   let html = `<div class="result-banner ${isCorrect?'ok':'ng'}">${isCorrect?'○ 正解です':'× もう一度確認しましょう'}</div>
     <div class="card">
       <div class="col-label">正しい仕訳</div>
@@ -429,14 +627,18 @@ function nextQuestion(){
 }
 
 function showSummary(){
+  stopTimer();
   const total = state.list.length;
   const pct = Math.round(state.correct/total*100);
+  if(state.examId !== 'weak'){ saveLastResult(state.examId, state.correct, total); }
+  const chips = state.results.map((ok,i)=>`<span class="qchip ${ok?'ok':'ng'}">${i+1}</span>`).join('');
   let html = `<header><h1>結果</h1></header>
   <div class="wrap">
     <div class="card score-summary">
       <div class="label">正答率</div>
       <div class="big">${pct}%</div>
       <div class="label">${state.correct} / ${total} 問正解</div>
+      <div class="qchip-wrap">${chips}</div>
     </div>
     <div class="btnbar">
       <button class="btn btn-primary" onclick="startExam('${state.examId}')">もう一度この回を解く</button>

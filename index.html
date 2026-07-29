@@ -41,7 +41,6 @@
   .row{margin-bottom:8px;}
   .row select{display:block;width:100%;padding:8px 6px;border:1.5px solid var(--border);border-radius:8px;font-size:12px;background:#fff;color:var(--text);margin-bottom:4px;}
   .row input{display:block;width:100%;padding:8px 6px;border:1.5px solid var(--border);border-radius:8px;font-size:13px;text-align:right;}
-  .addrow{background:none;border:1.5px dashed var(--border);border-radius:8px;color:var(--sub);font-size:11px;padding:6px 4px;cursor:pointer;width:100%;margin-top:2px;}
   .btnbar{display:flex;gap:10px;margin-top:16px;}
   .btn{flex:1;padding:13px;border:none;border-radius:10px;font-size:15px;font-weight:700;cursor:pointer;}
   .btn-primary{background:var(--accent);color:#fff;}
@@ -516,13 +515,11 @@ function renderQuestion(){
     <div class="two-col">
       <div class="col">
         <div class="col-label">借方</div>
-        <div id="debit-rows">${rowsHtml('debit', Math.max(2,q.d.length))}</div>
-        <button class="addrow" onclick="addRow('debit')">＋ 行を追加</button>
+        <div id="debit-rows">${rowsHtml('debit', 5)}</div>
       </div>
       <div class="col col-credit">
         <div class="col-label">貸方</div>
-        <div id="credit-rows">${rowsHtml('credit', Math.max(2,q.c.length))}</div>
-        <button class="addrow" onclick="addRow('credit')">＋ 行を追加</button>
+        <div id="credit-rows">${rowsHtml('credit', 5)}</div>
       </div>
     </div>
     <div class="btnbar">
@@ -533,18 +530,6 @@ function renderQuestion(){
   </div>`;
   app.innerHTML = html;
   updateTimerDisplay();
-}
-
-function addRow(side){
-  const container = document.getElementById(side+'-rows');
-  const n = container.children.length;
-  if((side==='debit' && n>=4) || (side==='credit' && n>=3)) return;
-  const q = currentQ();
-  const opts = q.choices.map(c=>`<option value="${c}">${c}</option>`).join('');
-  const div = document.createElement('div');
-  div.className='row';
-  div.innerHTML = `<select id="${side}-acc-${n}"><option value="">科目を選択</option>${opts}</select><input id="${side}-amt-${n}" type="text" inputmode="numeric" placeholder="金額" onfocus="onAmtFocus(this)" onblur="onAmtBlur(this)">`;
-  container.appendChild(div);
 }
 
 function collectSide(side){

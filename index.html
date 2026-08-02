@@ -66,6 +66,16 @@
   footer{text-align:center;font-size:11px;color:var(--sub);padding:20px 16px 0;}
   select:focus,input:focus{outline:2px solid var(--accent);}
   .note{font-size:11px;color:var(--sub);background:var(--bg);border-radius:8px;padding:8px 10px;margin-bottom:12px;line-height:1.6;}
+  .passage{background:var(--bg);border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.9;margin-bottom:14px;}
+  .passage p{margin:0 0 12px;}
+  .passage p:last-child{margin-bottom:0;}
+  .blank-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;}
+  .blank-cell{text-align:center;}
+  .blank-cell .num{font-size:12px;font-weight:700;color:var(--sub);margin-bottom:4px;}
+  .blank-cell select{width:100%;font-size:11px;padding:6px 2px;border:1.5px solid var(--border);border-radius:6px;background:#fff;color:var(--text);}
+  .blank-cell.ok select{border-color:var(--ok);background:var(--ok-bg);}
+  .blank-cell.ng select{border-color:var(--ng);background:var(--ng-bg);}
+  .blank-cell .correct{font-size:10px;color:var(--ng);margin-top:3px;}
 </style>
 </head>
 <body>
@@ -452,6 +462,22 @@ const SEISAN = [
 },
 ];
 
+/* ============ 出題データ：公開模試 第2問(1) 語句穴埋め ============
+   同じ番号には同じ語句が入る（語群から選択する形式）。 */
+const BLANKQUIZ = [
+{
+  id:'blank1', name:'公開模試 第2問(1) 語句穴埋め', color:'#7c3aed',
+  desc:'会計期間・帳簿の分類・決算手続に関する穴埋め10問',
+  wordBank:['決算手続','開始記入','会計期間','仕訳','転記','主要簿','補助簿','仕訳帳','総勘定元帳','補助記入帳','補助元帳','試算表','精算表','勘定口座','期首','再振替','期中','期末','決算整理','決算振替','資本金','利益準備金','繰越利益剰余金','損益','次期繰越'],
+  passage:[
+    '1. 各企業は毎年の事業活動を継続していく中で、通常、1年ごとに期間を区切って決算を行い、財務諸表を作成する。ここで決算を行うために区切られた各期間のことを①といい、各①の開始時点を②、終了時点を③、②から③までの間のことを④という。',
+    '2. 簿記を通じて作成される会計帳簿は、大きく⑤と補助簿に分類することができる。仕訳帳と⑥は、このうち⑤に該当し、複式簿記を行う際に欠かせないものである。補助簿については、特定の取引の明細として作成する⑦と、特定の勘定の明細として作成する⑧に分かれる。一般的に、現金出納帳、当座預金出納帳、小口現金出納帳、売上帳、仕入帳、受取手形記入帳、支払手形記入帳は⑦に分類され、商品有高帳、売掛金元帳（得意先元帳）、買掛金元帳（仕入先元帳）、固定資産台帳は⑧に分類される。',
+    '3. 決算手続において行われる会計処理には、決算整理と⑨がある。決算整理とは、⑤上の各勘定について、③時点の財政状態および当①の経営成績を示す適正な残高に修正するための会計処理をいう。それに対して⑨とは、会計帳簿において当期純損益を算定し、③純資産額（とくに株式会社の場合は③の⑩勘定の次期繰越額）を確定するとともに、会計帳簿の締切りを可能とするために行う一連の会計処理をいう。'
+  ],
+  answers:['会計期間','期首','期末','期中','主要簿','総勘定元帳','補助記入帳','補助元帳','決算振替','繰越利益剰余金']
+}
+];
+
 const ALL_GROUPS = [...EXAMS, ...SEISAN];
 function findGroup(id){ return ALL_GROUPS.find(g=>g.id===id); }
 
@@ -533,7 +559,12 @@ function renderHome(){
     html += `<button class="exam-btn" style="border-color:${ex.color}22" onclick="startExam('${ex.id}')">${ex.name}<span class="sub">${ex.desc}</span><br>${lastScoreBadge(ex.id)}</button>`;
   });
 
-  html += `</div><footer>クレアール「直前答案練習会」第1〜3回＋公開模擬試験の第1問（仕訳問題）・第3問（決算整理事項）を収録</footer>`;
+  html += `<div class="section-title">語句穴埋め問題</div>`;
+  BLANKQUIZ.forEach(bq=>{
+    html += `<button class="exam-btn" style="border-color:${bq.color}22" onclick="startBlankQuiz('${bq.id}')">${bq.name}<span class="sub">${bq.desc}</span><br>${lastScoreBadge(bq.id)}</button>`;
+  });
+
+  html += `</div><footer>クレアール「直前答案練習会」第1〜3回＋公開模擬試験の第1問（仕訳問題）・第2問(1)（語句穴埋め）・第3問（決算整理事項）を収録</footer>`;
   app.innerHTML = html;
 }
 
@@ -699,6 +730,76 @@ function showSummary(){
     </div>
   </div>`;
   app.innerHTML = html;
+}
+
+function startBlankQuiz(id){
+  const bq = BLANKQUIZ.find(b=>b.id===id);
+  if(!bq) return;
+  state = { examId:id, blankQuiz:bq };
+  renderBlankQuiz();
+}
+
+function renderBlankQuiz(){
+  const bq = state.blankQuiz;
+  const opts = bq.wordBank.map(w=>`<option value="${w}">${w}</option>`).join('');
+  const passageHtml = bq.passage.map(p=>`<p>${p}</p>`).join('');
+  const cells = bq.answers.map((_,i)=>{
+    const n = i+1;
+    const circled = ['①','②','③','④','⑤','⑥','⑦','⑧','⑨','⑩'][i];
+    return `<div class="blank-cell" id="blank-cell-${n}"><div class="num">${circled}</div><select id="blank-${n}"><option value="">選択</option>${opts}</select></div>`;
+  }).join('');
+  let html = `<header>
+    <button class="home-link" onclick="renderHome()">← 回を選び直す</button>
+    <h1 style="margin-top:6px">${bq.name}</h1>
+  </header>
+  <div class="wrap">
+  <div class="card">
+    <div class="note">同じ番号（①〜⑩）には同じ語句が入ります。語群から選んでください。</div>
+    <div class="passage">${passageHtml}</div>
+    <div class="blank-grid">${cells}</div>
+    <div class="btnbar">
+      <button class="btn btn-primary" id="checkBlankBtn" onclick="checkBlankQuiz()">答え合わせ</button>
+    </div>
+  </div>
+  <div id="blankResultArea"></div>
+  </div>`;
+  app.innerHTML = html;
+}
+
+function checkBlankQuiz(){
+  const bq = state.blankQuiz;
+  let correctCount = 0;
+  bq.answers.forEach((ans,i)=>{
+    const n = i+1;
+    const sel = document.getElementById('blank-'+n);
+    const cell = document.getElementById('blank-cell-'+n);
+    const ok = sel.value === ans;
+    if(ok) correctCount++;
+    cell.classList.remove('ok','ng');
+    cell.classList.add(ok?'ok':'ng');
+    if(!ok){
+      const note = document.createElement('div');
+      note.className = 'correct';
+      note.textContent = '正解:'+ans;
+      cell.appendChild(note);
+    }
+  });
+  saveLastResult(state.examId, correctCount, bq.answers.length);
+  const pct = Math.round(correctCount/bq.answers.length*100);
+  document.getElementById('blankResultArea').innerHTML = `
+    <div class="card score-summary">
+      <div class="label">正答率</div>
+      <div class="big">${pct}%</div>
+      <div class="label">${correctCount} / ${bq.answers.length} 問正解</div>
+    </div>
+    <div class="btnbar">
+      <button class="btn btn-primary" onclick="startBlankQuiz('${state.examId}')">もう一度解く</button>
+    </div>
+    <div class="btnbar">
+      <button class="btn btn-ghost" onclick="renderHome()">回を選び直す</button>
+    </div>`;
+  document.getElementById('checkBlankBtn').disabled = true;
+  document.getElementById('blankResultArea').scrollIntoView({behavior:'smooth', block:'start'});
 }
 
 renderHome();

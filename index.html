@@ -66,9 +66,10 @@
   footer{text-align:center;font-size:11px;color:var(--sub);padding:20px 16px 0;}
   select:focus,input:focus{outline:2px solid var(--accent);}
   .note{font-size:11px;color:var(--sub);background:var(--bg);border-radius:8px;padding:8px 10px;margin-bottom:12px;line-height:1.6;}
-  .passage{background:var(--bg);border-radius:10px;padding:12px 14px;font-size:14px;line-height:1.9;margin-bottom:14px;}
+  .passage{background:var(--bg);border-radius:10px;padding:12px 14px;font-size:14px;line-height:2.2;margin-bottom:14px;}
   .passage p{margin:0 0 12px;}
   .passage p:last-child{margin-bottom:0;}
+  .blank-marker{display:inline-block;min-width:2.6em;padding:1px 6px;margin:0 1px;border-bottom:2px solid var(--accent);background:var(--accent-light);color:var(--accent-dark);font-weight:700;border-radius:4px;text-align:center;}
   .blank-grid{display:grid;grid-template-columns:repeat(5,1fr);gap:8px;}
   .blank-cell{text-align:center;}
   .blank-cell .num{font-size:12px;font-weight:700;color:var(--sub);margin-bottom:4px;}
@@ -742,7 +743,8 @@ function startBlankQuiz(id){
 function renderBlankQuiz(){
   const bq = state.blankQuiz;
   const opts = bq.wordBank.map(w=>`<option value="${w}">${w}</option>`).join('');
-  const passageHtml = bq.passage.map(p=>`<p>${p}</p>`).join('');
+  const markBlanks = text => text.replace(/([①②③④⑤⑥⑦⑧⑨⑩])/g, '（<span class="blank-marker">$1</span>）');
+  const passageHtml = bq.passage.map(p=>`<p>${markBlanks(p)}</p>`).join('');
   const cells = bq.answers.map((_,i)=>{
     const n = i+1;
     const circled = ['①','②','③','④','⑤','⑥','⑦','⑧','⑨','⑩'][i];
